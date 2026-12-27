@@ -1369,3 +1369,9 @@ P85 retains 92 public components. UiAvatar provides grapheme-safe initials, imag
 In a drawer or modal, Escape closes the open select menu first. Tab and Shift + Tab follow the trigger's position inside the top dialog. Segmented controls move focus synchronously and use the theme's neutral background by default.
 
 Select menus track their trigger width within the viewport. Responsive pagination applies width changes once per frame. Date picker controls reserve separate space for the input and each action in both text directions.
+
+## Version 1.80.3
+
+An open `UiDatePicker` calendar inside `UiDrawer` or `UiModal` receives Escape first, whether focus is on the date button, in the calendar grid or elsewhere in the form. Dismissing the calendar restores focus to the date button and leaves the form intact. A second Escape closes the parent only when `closeOnEsc` is enabled.
+
+The most recently opened `UiPopover`, drawer or modal handles Escape. A controlled popover retains priority until it is hidden, disabled or unmounted. An Escape that was already handled or is part of IME composition leaves these layers unchanged.

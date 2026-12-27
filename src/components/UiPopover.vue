@@ -3,6 +3,7 @@ import { computed, nextTick, onBeforeUnmount, ref, toRef, useId, useSlots, watch
 import { useFloatingPosition } from './floatingPosition.js'
 import { useLanUiConfig, useLocale } from '../config-runtime.js'
 import { focusWithRetry } from './focusUtils.js'
+import { listenOverlayKeys } from './overlayManager.js'
 import { useTeleportThemeScope } from '../theme-scope.js'
 
 const triggerValues=['click','hover','focus','manual']
@@ -139,9 +140,7 @@ function scheduleClose(source,event,returnFocus=false){
   hideTimer=setTimeout(()=>{hideTimer=0;if(!activeReasons.size)requestOpen(false,source,event,returnFocus)},delay)
 }
 function activate(source,event){
-  if(!supports(source)||props.disabled)return
-  activeReasons.add(source)
-  scheduleOpen(source,event)
+  if(supports(source))show(source,event)
 }
 function deactivate(source,event){
   if(!supports(source))return
@@ -156,15 +155,14 @@ function show(source='api',event){
 }
 function hide(source='api',event,returnFocus=props.returnFocus){
   activeReasons.clear()
-  clearTimer('show')
   scheduleClose(source,event,returnFocus)
 }
 function toggle(source='api',event){if(open.value)hide(source,event,false);else show(source,event)}
 function onTriggerClick(event){
   if(!supports('click'))return
   if(props.disabled){event.preventDefault();return}
-  if(activeReasons.has('click')||(open.value&&!activeReasons.size)){activeReasons.delete('click');scheduleClose('click',event)}
-  else{activeReasons.add('click');scheduleOpen('click',event)}
+  if(activeReasons.has('click')||(open.value&&!activeReasons.size))deactivate('click',event)
+  else show('click',event)
 }
 function onTriggerKeydown(event){
   if(!supports('click')||props.disabled||!['Enter',' '].includes(event.key))return
@@ -174,12 +172,11 @@ function onTriggerKeydown(event){
   onTriggerClick(event)
 }
 function onTriggerMouseleave(event){if(!panel.value?.contains(event.relatedTarget))deactivate('hover',event)}
-function onTriggerFocusout(event){if(!panel.value?.contains(event.relatedTarget)&&!triggerRef.value?.contains(event.relatedTarget))deactivate('focus',event)}
+function onFocusout(event){if(!panel.value?.contains(event.relatedTarget)&&!triggerRef.value?.contains(event.relatedTarget))deactivate('focus',event)}
 function onPanelMouseleave(event){if(!triggerRef.value?.contains(event.relatedTarget))deactivate('hover',event)}
-function onPanelFocusout(event){if(!panel.value?.contains(event.relatedTarget)&&!triggerRef.value?.contains(event.relatedTarget))deactivate('focus',event)}
 function onContentClick(event){
   if(!props.closeOnContentClick||event.defaultPrevented||event.target.closest?.('[data-popover-keep-open]'))return
-  hide('content',event,props.returnFocus)
+  hide('content',event)
 }
 function onDocumentPointerDown(event){
   if(!visible.value||!props.closeOnOutside)return
@@ -189,10 +186,10 @@ function onDocumentPointerDown(event){
 function onDocumentKeydown(event){
   if(event.key!=='Escape'||!visible.value||!props.closeOnEscape)return
   event.preventDefault()
-  hide('escape',event,props.returnFocus)
+  hide('escape',event)
 }
 function focusableElements(){return [...(panel.value?.querySelectorAll(focusableSelector)||[])].filter(element=>!element.hidden&&element.getAttribute('aria-hidden')!=='true')}
-function focusTrigger(){return focusWithRetry(()=>triggerElement())}
+function focusTrigger(){return focusWithRetry(triggerElement)}
 function focusPanel(){return focusWithRetry(()=>focusableElements()[0]||panel.value)}
 function onPanelKeydown(event){
   if(event.key!=='Tab'||!props.trapFocus)return
@@ -202,21 +199,14 @@ function onPanelKeydown(event){
   if(event.shiftKey&&document.activeElement===first){event.preventDefault();last.focus()}
   else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first.focus()}
 }
-function addDocumentListeners(){
-  if(typeof document==='undefined')return
-  document.addEventListener('pointerdown',onDocumentPointerDown,true)
-  document.addEventListener('keydown',onDocumentKeydown)
-}
-function removeDocumentListeners(){
-  if(typeof document==='undefined')return
-  document.removeEventListener('pointerdown',onDocumentPointerDown,true)
-  document.removeEventListener('keydown',onDocumentKeydown)
-}
 async function afterOpen(){await nextTick();update();if(props.autoFocus||props.trapFocus)focusPanel()}
 
-watch(visible,async(value,previous)=>{
-  removeDocumentListeners()
-  if(value)addDocumentListeners()
+watch(visible,async(value,previous,onCleanup)=>{
+  if(value&&typeof document!=='undefined'){
+    onCleanup(listenOverlayKeys(onDocumentKeydown))
+    document.addEventListener('pointerdown',onDocumentPointerDown,true)
+    onCleanup(()=>document.removeEventListener('pointerdown',onDocumentPointerDown,true))
+  }
   await nextTick();syncTrigger()
   if(value&&!previous)afterOpen()
   if(!value&&previous&&restoreFocusAfterClose){restoreFocusAfterClose=false;focusTrigger()}
@@ -225,19 +215,19 @@ watch(()=>[props.role,props.disabled,id.value],()=>nextTick(syncTrigger))
 watch(()=>props.disabled,value=>{if(value)hide('disabled',undefined,false)})
 watch(open,value=>{if(!value)activeReasons.clear()})
 onBeforeUnmount(()=>{
-  clearTimer('show');clearTimer('hide');removeDocumentListeners();restoreTriggerAttributes()
+  clearTimer('show');clearTimer('hide');restoreTriggerAttributes()
 })
 defineExpose({root,trigger:triggerRef,panel,show,hide,toggle,focusTrigger,focusPanel,updatePosition:update})
 </script>
 
 <template>
   <span ref="root" class="ui-popover" :class="{open:visible,disabled,loading}" :data-state="visible?'open':'closed'" :data-trigger="[...triggerModes].join(' ')">
-    <span ref="triggerRef" class="ui-popover-trigger" @click="onTriggerClick" @keydown="onTriggerKeydown" @mouseenter="activate('hover',$event)" @mouseleave="onTriggerMouseleave" @focusin="activate('focus',$event)" @focusout="onTriggerFocusout">
+    <span ref="triggerRef" class="ui-popover-trigger" @click="onTriggerClick" @keydown="onTriggerKeydown" @mouseenter="activate('hover',$event)" @mouseleave="onTriggerMouseleave" @focusin="activate('focus',$event)" @focusout="onFocusout">
       <slot name="trigger" :open="visible" :show="show" :hide="hide" :toggle="toggle" :controls="visible?id:undefined"/>
     </span>
     <Teleport :to="teleportTo" :disabled="!appendToBody">
       <Transition name="select-menu" @after-enter="afterOpen">
-        <div v-if="visible" v-bind="portalThemeAttrs" :id="id" ref="panel" class="ui-popover-panel ui-floating-panel" :class="{'has-arrow':arrow}" :dir="config.direction" :role="role" :aria-labelledby="hasTitle?titleId:undefined" :aria-label="hasTitle?undefined:(ariaLabel||t('popover.label'))" :aria-busy="loading?'true':undefined" :data-placement="resolvedPlacement" :style="[portalThemeStyle,floatingStyle,{width:widthValue,minWidth:minWidthValue,maxWidth:maxWidthValue}]" tabindex="-1" @mouseenter="activate('hover',$event)" @mouseleave="onPanelMouseleave" @focusin="activate('focus',$event)" @focusout="onPanelFocusout" @keydown="onPanelKeydown" @click="onContentClick">
+        <div v-if="visible" v-bind="portalThemeAttrs" :id="id" ref="panel" class="ui-popover-panel ui-floating-panel" :class="{'has-arrow':arrow}" :dir="config.direction" :role="role" :aria-labelledby="hasTitle?titleId:undefined" :aria-label="hasTitle?undefined:(ariaLabel||t('popover.label'))" :aria-busy="loading?'true':undefined" :data-placement="resolvedPlacement" :style="[portalThemeStyle,floatingStyle,{width:widthValue,minWidth:minWidthValue,maxWidth:maxWidthValue}]" tabindex="-1" @mouseenter="activate('hover',$event)" @mouseleave="onPanelMouseleave" @focusin="activate('focus',$event)" @focusout="onFocusout" @keydown="onPanelKeydown" @click="onContentClick">
           <span v-if="arrow" class="ui-popover-arrow" aria-hidden="true"><slot name="arrow" :placement="resolvedPlacement"/></span>
           <strong v-if="hasTitle" :id="titleId" class="ui-popover-title"><slot name="title" :close="hide">{{ title }}</slot></strong>
           <div class="ui-popover-body"><slot :close="hide" :open="visible" :placement="resolvedPlacement" :loading="loading"/></div>

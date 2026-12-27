@@ -3,6 +3,7 @@ import { getDocument, isClient } from '../env.js'
 import { captureFocusOrigin, focusWithRetry, registerFocusOriginTracking } from './focusUtils.js'
 
 const stack = []
+const keyLayers = []
 const topOverlayZIndexState = ref(0)
 let previousOverflow = ''
 let scrollLocked = false
@@ -54,6 +55,21 @@ export function overlayCount() {
   return stack.length
 }
 
+// Popovers participate in Escape ordering without changing dialog stacking,
+// scroll locking, mask clicks or Tab containment. Listen after the focused control.
+export function listenOverlayKeys(handler) {
+  keyLayers.push(handler)
+  function keydown(event) {
+    if (event.defaultPrevented || event.isComposing || event.keyCode === 229) return
+    if (event.key !== 'Escape' || keyLayers.at(-1) === handler) handler(event)
+  }
+  document.addEventListener('keydown', keydown)
+  return () => {
+    document.removeEventListener('keydown', keydown)
+    keyLayers.splice(keyLayers.indexOf(handler), 1)
+  }
+}
+
 function dialogTabStops(root) {
   const controls = root?.querySelectorAll('button,[href],input,select,textarea,[tabindex]') || []
   return [...controls].filter(node => node.tabIndex >= 0 && !node.matches(':disabled, input[type="hidden"]') &&
@@ -72,7 +88,7 @@ export function useDialogOverlay(id, props, emit) {
   }
 
   function keydown(event, trigger) {
-    if (!props.modelValue || !isTopOverlay(id) || event.defaultPrevented || event.isComposing || event.keyCode === 229) return
+    if (!props.modelValue || !isTopOverlay(id)) return
     if (event.key === 'Escape' && props.closeOnEsc) {
       event.preventDefault()
       close()
@@ -103,11 +119,8 @@ export function useDialogOverlay(id, props, emit) {
     }
     returnFocus = captureFocusOrigin()
     overlayZ.value = openOverlay(id)
-    document.addEventListener('keydown', keydown)
-    onCleanup(() => {
-      document.removeEventListener('keydown', keydown)
-      closeOverlay(id)
-    })
+    onCleanup(listenOverlayKeys(keydown))
+    onCleanup(() => closeOverlay(id))
     await nextTick()
     if (!root.value || !props.modelValue) return
     if (isTopOverlay(id)) {
