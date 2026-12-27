@@ -80,10 +80,14 @@ export function useDialogOverlay(id, props, emit) {
     }
     if (event.key !== 'Tab') return
     const items = dialogTabStops(root.value)
-    const boundary = event.shiftKey ? items[0] : items.at(-1)
-    if (!items.length || document.activeElement === boundary) {
+    if (event.shiftKey) items.reverse()
+    const active = document.activeElement
+    const index = items.indexOf(active)
+    // A closing portal can return focus to its trigger during keydown. WebKit
+    // may still tab from the old event target, so finish that move explicitly.
+    if (index === items.length - 1 || (index >= 0 && active !== event.target)) {
       event.preventDefault()
-      const target = (event.shiftKey ? items.at(-1) : items[0]) || root.value
+      const target = items[index + 1] || items[0] || root.value
       target?.focus()
     }
   }

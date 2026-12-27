@@ -8,7 +8,11 @@ async function settle(page) {
 }
 
 async function assertFocused(locator) {
-  assert.equal(await locator.evaluate(node => node === document.activeElement), true, 'Expected focus on ' + locator)
+  const actual = await locator.evaluate(node => {
+    const active = document.activeElement
+    return node === active ? null : active?.id || active?.className || active?.tagName || 'no active element'
+  })
+  assert.equal(actual, null, 'Expected focus on ' + locator + ', found ' + actual)
 }
 
 async function openMenu(page, searchable, id = '#city') {

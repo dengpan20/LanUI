@@ -59,8 +59,8 @@
       "rootCssRaw": 850
     },
     "enhancementAllowance": {
-      "packageJsRaw": 273736,
-      "packageJsGzip": 86964,
+      "packageJsRaw": 273748,
+      "packageJsGzip": 86984,
         "packageCssRaw": 361676,
         "packageCssGzip": 60426,
         "rootCssRaw": 84347,
@@ -245,8 +245,8 @@
           "standaloneExampleCssRaw": 293274
         },
         "candidate": {
-          "packageJsRaw": 975614,
-          "packageJsGzip": 350349,
+          "packageJsRaw": 975638,
+          "packageJsGzip": 350369,
           "packageCssRaw": 934203,
           "packageCssGzip": 187491,
           "rootCssRaw": 286478,
@@ -259,8 +259,8 @@
           "standaloneExampleCssRaw": 293226
         },
         "delta": {
-          "packageJsRaw": 0,
-          "packageJsGzip": 23,
+          "packageJsRaw": 12,
+          "packageJsGzip": 43,
           "packageCssRaw": 0,
           "packageCssGzip": 2,
           "rootCssRaw": 0,
