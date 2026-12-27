@@ -274,10 +274,10 @@ env_source=(ROOT / "src/env.js").read_text(encoding="utf-8")
 modal_source=(ROOT / "src/components/UiModal.vue").read_text(encoding="utf-8")
 drawer_source=(ROOT / "src/components/UiDrawer.vue").read_text(encoding="utf-8")
 overlay_source=(ROOT / "src/components/overlayManager.js").read_text(encoding="utf-8")
-if "typeof window !== 'undefined'" not in env_source or "getDocument" not in overlay_source:
+if "typeof window !== 'undefined'" not in env_source or "getDocument" not in overlay_source or "if (!isClient) return" not in overlay_source:
     failures.append("ssr:environment-guard")
 for name,source in [("modal",modal_source),("drawer",drawer_source)]:
-    if "useId" not in source or "isClient" not in source or "Math.random" in source:
+    if "useId()" not in source or "Math.random" in source:
         failures.append(f"ssr:stable-id:{name}")
 
 preview = (ROOT / "component-preview.html").read_text(encoding="utf-8")
@@ -465,8 +465,8 @@ behavior_sources = {
     "card": (ROOT / "src/components/UiCard.vue").read_text(encoding="utf-8"),
 }
 behavior_markers = {
-    "modal": ["<Teleport to=\"body\">", "event.key !== 'Tab'", "openOverlay(overlayId)", "isTopOverlay(overlayId)", "captureFocusOrigin()", "focusWithRetry(returnFocus)"],
-    "drawer": ["<Teleport to=\"body\">", "event.key!=='Tab'", "openOverlay(overlayId)", "isTopOverlay(overlayId)", "captureFocusOrigin()", "focusWithRetry(returnFocus)"],
+    "modal": ["<Teleport to=\"body\">", "useDialogOverlay(overlayId, props, emit)", "isTopOverlay(overlayId)"],
+    "drawer": ["<Teleport to=\"body\">", "useDialogOverlay(overlayId, props, emit)", "isTopOverlay(overlayId)"],
     "tooltip": ["@mouseenter=\"activate('hover',$event)\"", "@focusin=\"activate('focus',$event)\"", "activeReasons", "closeOnEscape", "open-change", 'role="tooltip"'],
     "popover": ["activeReasons", "closeOnOutside", "closeOnEscape", "closeOnContentClick", "trapFocus", "syncTrigger", "ui-popover-arrow", "defineExpose"],
     "popconfirm": ["document.addEventListener('pointerdown',outside)", "event.key==='Escape'", 'role="alertdialog"'],
@@ -476,7 +476,7 @@ behavior_markers = {
     "formitem": ["useId()", "provide('uiFormItemContext'", "controlId", "describedby", "group"],
     "formlist": ["useId()", "entries", "canAdd", "canRemove", "function add", "function remove", "function move", "defineExpose"],
     "schemaform": ["normalizeSchema", "visibleFields", "resolveComponent", "field-change", "schema-error", "defineExpose"],
-    "select": ["data-ui-select", "useId()", "fieldNames", "remoteMethod", "requestSequence", "ui-select-native", "aria-activedescendant", "aria-controls", "ArrowDown", "Home", "End", "defineExpose"],
+    "select": ["data-ui-select", "useId()", "fieldNames", "remoteMethod", "requestSequence", "ui-select-native", "aria-activedescendant", "aria-controls", "ArrowDown", "Home", "End", "defineExpose", "inject('uiDialogTab'", "dialogTab?.(event,triggerRef.value)"],
     "tabs": ['role="tablist"', 'role="tab"', "ArrowRight", "Home", "End"],
     "form": ["provide('uiFormContext'", "async function validate", "defineExpose"],
     "datagrid": ["mode==='server'", "processedRows", "searchDebounce", "state-change", "request", "UiListToolbar", "UiPagination", "defineExpose"],
@@ -513,9 +513,13 @@ for name, markers in behavior_markers.items():
         if marker not in behavior_sources[name]:
             failures.append(f"behavior:{name}:{marker}")
 
-overlay_manager = (ROOT / "src/components/overlayManager.js").read_text(encoding="utf-8")
-for marker in ["stack.push", "getDocument", "target.body.style.overflow = 'hidden'", "isTopOverlay", "overlayCount"]:
-    if marker not in overlay_manager:
+for marker in [
+    "stack.push", "getDocument", "target.body.style.overflow = 'hidden'", "overlayCount",
+    "useDialogOverlay", "overlayZ.value = openOverlay(id)", "!isTopOverlay(id)", "closeOverlay(id)",
+    "event.key !== 'Tab'", "event.defaultPrevented", "event.isComposing", "provide('uiDialogTab'",
+    "captureFocusOrigin()", "focusWithRetry(returnFocus)",
+]:
+    if marker not in overlay_source:
         failures.append(f"overlay-manager:{marker}")
 floating_position = (ROOT / "src/components/floatingPosition.js").read_text(encoding="utf-8")
 for marker in ["opposite", "mainAxisOverflow", "ResizeObserver", "addEventListener('scroll', update, true)"]:
