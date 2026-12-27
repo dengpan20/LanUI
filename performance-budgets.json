@@ -59,8 +59,8 @@
       "rootCssRaw": 850
     },
     "enhancementAllowance": {
-      "packageJsRaw": 273748,
-      "packageJsGzip": 86984,
+      "packageJsRaw": 273833,
+      "packageJsGzip": 87041,
         "packageCssRaw": 361676,
         "packageCssGzip": 60426,
         "rootCssRaw": 84347,
@@ -69,7 +69,7 @@
       "largestComponentCssGzip": 3000,
       "subpathConsumerJsRaw": 10038,
       "subpathConsumerCssRaw": 2100,
-        "standaloneExampleJsRaw": 323674,
+        "standaloneExampleJsRaw": 323758,
         "standaloneExampleCssRaw": 89809
     },
     "metrics": {
@@ -245,8 +245,8 @@
           "standaloneExampleCssRaw": 293274
         },
         "candidate": {
-          "packageJsRaw": 975638,
-          "packageJsGzip": 350369,
+          "packageJsRaw": 975723,
+          "packageJsGzip": 350426,
           "packageCssRaw": 934203,
           "packageCssGzip": 187491,
           "rootCssRaw": 286478,
@@ -255,12 +255,12 @@
           "largestComponentCssGzip": 11662,
           "subpathConsumerJsRaw": 100715,
           "subpathConsumerCssRaw": 9948,
-          "standaloneExampleJsRaw": 969261,
+          "standaloneExampleJsRaw": 969345,
           "standaloneExampleCssRaw": 293226
         },
         "delta": {
-          "packageJsRaw": 12,
-          "packageJsGzip": 43,
+          "packageJsRaw": 97,
+          "packageJsGzip": 100,
           "packageCssRaw": 0,
           "packageCssGzip": 2,
           "rootCssRaw": 0,
@@ -269,7 +269,7 @@
           "largestComponentCssGzip": 0,
           "subpathConsumerJsRaw": 0,
           "subpathConsumerCssRaw": 0,
-          "standaloneExampleJsRaw": 882,
+          "standaloneExampleJsRaw": 966,
           "standaloneExampleCssRaw": 0
         },
         "caps": {

@@ -50,6 +50,7 @@ const emit=defineEmits([
 const attrs=useAttrs()
 const slots=useSlots()
 const formItem=inject('uiFormItemContext',null)
+const dialogTab=inject('uiDialogTab',null)
 const uid=useId()
 const rootRef=ref(null)
 const triggerRef=ref(null)
@@ -416,8 +417,9 @@ function onKeydown(event){
     if(activeIndex.value>=0){event.preventDefault();selectOption(filteredOptions.value[activeIndex.value],activeIndex.value,'keyboard',event)}
   }else if(event.key==='Escape'&&resolvedOpen.value){event.preventDefault();setOpen(false,'escape',event)}
   else if(event.key==='Tab'&&resolvedOpen.value){
-    // Let the browser (and any enclosing dialog) tab from the trigger, not the portal.
-    if(panelRef.value?.contains(event.target))focus({preventScroll:true})
+    // Resolve the destination before closing a teleported search input.
+    dialogTab?.(event,triggerRef.value)
+    if(!event.defaultPrevented&&panelRef.value?.contains(event.target))focus({preventScroll:true})
     setOpen(false,'tab',event)
   }
   else handleTypeahead(event)

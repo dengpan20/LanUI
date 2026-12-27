@@ -15,7 +15,7 @@ afterEach(() => {
 })
 
 describe('client overlay lifecycle', () => {
-  it.each([UiDrawer, UiModal])('resolves portal Tab from the trigger before native focus navigation', async component => {
+  it.each([UiDrawer, UiModal])('resolves Tab at the select before it bubbles to document', async component => {
     const wrapper = mount(component, {
       attachTo: document.body,
       props: { modelValue: true },
@@ -35,6 +35,7 @@ describe('client overlay lifecycle', () => {
         await nextTick()
         const search = document.querySelector('.ui-select-search input')
         expect(document.activeElement).toBe(search)
+        search.closest('.ui-select-portal').addEventListener('keydown', event => event.stopPropagation(), { once: true })
         const event = new KeyboardEvent('keydown', { key: 'Tab', shiftKey, bubbles: true, cancelable: true })
         search.dispatchEvent(event)
         expect(event.defaultPrevented).toBe(true)

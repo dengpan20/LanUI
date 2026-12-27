@@ -7,12 +7,12 @@ async function settle(page) {
   })
 }
 
-async function assertFocused(locator) {
+async function assertFocused(locator, context = '') {
   const actual = await locator.evaluate(node => {
     const active = document.activeElement
     return node === active ? null : active?.id || active?.className || active?.tagName || 'no active element'
   })
-  assert.equal(actual, null, 'Expected focus on ' + locator + ', found ' + actual)
+  assert.equal(actual, null, context + 'Expected focus on ' + locator + ', found ' + actual)
 }
 
 async function openMenu(page, searchable, id = '#city') {
@@ -63,7 +63,7 @@ async function tabInDialog(page) {
       await openMenu(page, searchable)
       await page.keyboard.press(key)
       await page.getByRole('listbox').waitFor({ state: 'hidden' })
-      await assertFocused(page.locator(target))
+      await assertFocused(page.locator(target), (searchable ? 'Searchable' : 'Plain') + ' select, ' + key + '. ')
     }
     await openMenu(page, true, '#last')
     await page.keyboard.press('Tab')

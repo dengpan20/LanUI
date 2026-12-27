@@ -1,4 +1,4 @@
-import { nextTick, onBeforeUnmount, onMounted, readonly, ref, watch } from 'vue'
+import { nextTick, onBeforeUnmount, onMounted, provide, readonly, ref, watch } from 'vue'
 import { getDocument, isClient } from '../env.js'
 import { captureFocusOrigin, focusWithRetry, registerFocusOriginTracking } from './focusUtils.js'
 
@@ -71,7 +71,7 @@ export function useDialogOverlay(id, props, emit) {
     emit('close')
   }
 
-  function keydown(event) {
+  function keydown(event, trigger) {
     if (!props.modelValue || !isTopOverlay(id) || event.defaultPrevented || event.isComposing || event.keyCode === 229) return
     if (event.key === 'Escape' && props.closeOnEsc) {
       event.preventDefault()
@@ -81,16 +81,16 @@ export function useDialogOverlay(id, props, emit) {
     if (event.key !== 'Tab') return
     const items = dialogTabStops(root.value)
     if (event.shiftKey) items.reverse()
-    const active = document.activeElement
-    const index = items.indexOf(active)
-    // A closing portal can return focus to its trigger during keydown. WebKit
-    // may still tab from the old event target, so finish that move explicitly.
-    if (index === items.length - 1 || (index >= 0 && active !== event.target)) {
+    const index = items.indexOf(trigger || document.activeElement)
+    // A closing select supplies its trigger while the portal still has focus.
+    // For native Tab, intervene only when focus would leave the dialog.
+    if (index === items.length - 1 || (trigger && index >= 0)) {
       event.preventDefault()
       const target = items[index + 1] || items[0] || root.value
       target?.focus()
     }
   }
+  provide('uiDialogTab', keydown)
 
   watch(() => props.modelValue, async (open, previous, onCleanup) => {
     if (!isClient) return
