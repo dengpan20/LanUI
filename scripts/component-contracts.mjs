@@ -41,7 +41,8 @@ const required={
   'UiTimePicker.vue':['mode="time"','value-type','time-zone','update:modelValue'],
   'UiSwitch.vue':['data-ui-switch','aria-labelledby','role="switch"','aria-busy','activeValue','beforeChange','guard-error','defineExpose'],
   'UiSelect.vue':['data-ui-select','useId()','fieldNames','remoteMethod','requestSequence','ui-select-native','aria-activedescendant','aria-controls','ArrowDown','Home','End','defineExpose'],
-  'UiModal.vue':['openOverlay','isTopOverlay','captureFocusOrigin','focusWithRetry(returnFocus)','useId','isClient'],
+  'UiModal.vue':['useDialogOverlay','isTopOverlay','useId','aria-modal="true"'],
+  'overlayManager.js':['useDialogOverlay','openOverlay','isTopOverlay','captureFocusOrigin','focusWithRetry(returnFocus)','isClient','event.defaultPrevented','event.isComposing'],
   'UiPopconfirm.vue':['beforeConfirm','loading','focusWithRetry','role="alertdialog"'],
   'UiDataGrid.vue':["mode==='server'",'processedRows','searchDebounce','state-change','request','UiListToolbar','UiPagination','defineExpose'],
   'UiTable.vue':['data-ui-table','defaultSelectedRows','defaultExpandedRows','selectionMode','isRowSelectable','beforeSelect','beforeExpand','defaultSortKey','sortOrders','defaultFilters','filterOpenKey','defaultColumnWidths','columnWidths','column-resize-start','virtualRange','aria-rowcount','aria-sort','role="separator"','ArrowDown','useDirection','import UiCheckbox','size="sm"','defineExpose'],
@@ -71,7 +72,7 @@ const required={
   'UiBarcode.vue':['jsbarcode','shape-rendering="crispEdges"','aria-labelledby','data-format','barcode.status.','URL.createObjectURL','defineExpose'],
   'UiCronEditor.vue':['parseCronExpression','getNextCronRuns','data-valid','cron.error.','aria-invalid','defineExpose'],
   'UiKeyValueEditor.vue':['validationFor','importText','data-valid','keyValue.error.','aria-invalid','uiFormItemContext','defineExpose'],
-  'UiDrawer.vue':['openOverlay','isTopOverlay','captureFocusOrigin','focusWithRetry(returnFocus)','useId','isClient'],
+  'UiDrawer.vue':['useDialogOverlay','isTopOverlay','useId','aria-modal="true"'],
   'UiFloatButton.vue':['data-ui-float-button','visible-change','back-top','scrollTarget','aria-busy','UiTooltip','useReducedMotion','defineExpose'],
   'UiFloatButtonGroup.vue':['data-ui-float-button-group','beforeOpenChange','closeOnEscape','provide','register','ArrowDown','Home','focusFirst','aria-controls','guard-error','defineExpose'],
 }

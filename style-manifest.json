@@ -4,8 +4,8 @@
   "version": "1.80.1",
   "root": {
     "subpath": "./style.css",
-    "bytes": 286526,
-    "rules": 2242,
+    "bytes": 286478,
+    "rules": 2241,
     "source": "component-union"
   },
   "core": {
@@ -148,25 +148,25 @@
     {
       "name": "UiDatePicker",
       "subpath": "./styles/UiDatePicker.css",
-      "bytes": 13979,
-      "rules": 111
+      "bytes": 13914,
+      "rules": 110
     },
     {
       "name": "UiDateRangePicker",
       "subpath": "./styles/UiDateRangePicker.css",
-      "bytes": 13753,
+      "bytes": 13711,
       "rules": 106
     },
     {
       "name": "UiDateTimePicker",
       "subpath": "./styles/UiDateTimePicker.css",
-      "bytes": 14025,
-      "rules": 112
+      "bytes": 13960,
+      "rules": 111
     },
     {
       "name": "UiDateTimeRangePicker",
       "subpath": "./styles/UiDateTimeRangePicker.css",
-      "bytes": 13811,
+      "bytes": 13769,
       "rules": 107
     },
     {
@@ -364,8 +364,8 @@
     {
       "name": "UiQueryBuilder",
       "subpath": "./styles/UiQueryBuilder.css",
-      "bytes": 55426,
-      "rules": 439
+      "bytes": 55361,
+      "rules": 438
     },
     {
       "name": "UiRadio",
@@ -394,13 +394,13 @@
     {
       "name": "UiSchemaForm",
       "subpath": "./styles/UiSchemaForm.css",
-      "bytes": 79325,
-      "rules": 639
+      "bytes": 79277,
+      "rules": 638
     },
     {
       "name": "UiSegmented",
       "subpath": "./styles/UiSegmented.css",
-      "bytes": 1105,
+      "bytes": 1122,
       "rules": 9
     },
     {
@@ -490,13 +490,13 @@
     {
       "name": "UiTimePicker",
       "subpath": "./styles/UiTimePicker.css",
-      "bytes": 13979,
-      "rules": 111
+      "bytes": 13914,
+      "rules": 110
     },
     {
       "name": "UiTimeRangePicker",
       "subpath": "./styles/UiTimeRangePicker.css",
-      "bytes": 13801,
+      "bytes": 13759,
       "rules": 107
     },
     {

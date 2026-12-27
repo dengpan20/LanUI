@@ -14,6 +14,21 @@ afterEach(() => {
 })
 
 describe('client overlay lifecycle', () => {
+  it.each([UiDrawer,UiModal])('leaves consumed and composing Escape presses to the active control', async component => {
+    const wrapper = mount(component, { attachTo:document.body, props:{ modelValue:true, title:'Form' } })
+    await nextTick()
+    const target = document.querySelector('[role="dialog"] button')
+    for (const flags of [{ isComposing:true }, { keyCode:229 }, { consumed:true }]) {
+      const event = new KeyboardEvent('keydown', { key:'Escape', bubbles:true, cancelable:true, ...flags })
+      if (flags.consumed) event.preventDefault()
+      target.dispatchEvent(event)
+      expect(wrapper.emitted('close')).toBeUndefined()
+    }
+    target.dispatchEvent(new KeyboardEvent('keydown', { key:'Escape', bubbles:true, cancelable:true }))
+    expect(wrapper.emitted('close')).toHaveLength(1)
+    wrapper.unmount()
+  })
+
   it('tracks scroll locks independently from non-modal overlay entries',()=>{
     document.body.style.overflow='auto'
     openOverlay('non-modal',380,{lockScroll:false})
