@@ -1362,4 +1362,10 @@ Lengths are normalized to px for finite numbers and validated CSS strings for au
 
 `UiSpace` inserts typed separator slots or separator props only between rendered children, placing generated separators in an `aria-hidden` presentation wrapper. `UiDivider` supports semantic and decorative branches, orientation/variant precedence for legacy props, label slots and deterministic vertical labels. All five expose `root`, `getElement()`, `getState()` and `getRect()` instance methods with null-safe server behavior and no synthetic mutation events.
 
-P85 retains 92 public components and advances to version 1.80.1. UiAvatar provides grapheme-safe initials, image fallback/retry, accessible labels, scoped placeholder slots and SSR-safe inspection. Release gates include dedicated unit/SSR/type, visual/Axe/three-browser, static preview and packed consumer coverage.
+P85 retains 92 public components. UiAvatar provides grapheme-safe initials, image fallback/retry, accessible labels, scoped placeholder slots and SSR-safe inspection. Release gates include dedicated unit/SSR/type, visual/Axe/three-browser, static preview and packed consumer coverage.
+
+## Version 1.80.2
+
+In a drawer or modal, Escape closes the open select menu first. Tab and Shift + Tab follow the trigger's position inside the top dialog. Segmented controls move focus synchronously and use the theme's neutral background by default.
+
+Select menus track their trigger width within the viewport. Responsive pagination applies width changes once per frame. Date picker controls reserve separate space for the input and each action in both text directions.

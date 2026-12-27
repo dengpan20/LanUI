@@ -14,7 +14,7 @@
 
 Lan UI 是一个基于 **Vue 3 + Vite** 的开源企业级设计系统。它同时提供组件库、设计 Token、主题与国际化运行时、组件 API 文档，以及可直接运行的后台示例，适合 ERP、CRM、运营平台、数据后台和 AI 工作台等中后台产品。
 
-当前版本为 **v1.80.1**，公共 API 覆盖 **92 个组件、1,815 个 Props、608 个 Events 和 406 个 Slots**。
+当前版本为 **[v1.80.2](https://github.com/dengpan20/LanUI/releases/tag/v1.80.2)**，公共 API 覆盖 **92 个组件、1,815 个 Props、608 个 Events 和 406 个 Slots**。
 
 ## 为什么选择 Lan UI
 
@@ -94,12 +94,12 @@ pnpm check        # 执行完整质量门禁
 
 ### 安装组件库
 
-任选一种包管理器：
+从 [GitHub Releases](https://github.com/dengpan20/LanUI/releases/tag/v1.80.2) 下载 `lan-ui-design-system-1.80.2.tgz` 到项目根目录，选择一种包管理器安装。
 
 ```bash
-pnpm add lan-ui-design-system
-# 或：npm install lan-ui-design-system
-# 或：yarn add lan-ui-design-system
+pnpm add ./lan-ui-design-system-1.80.2.tgz
+# npm install ./lan-ui-design-system-1.80.2.tgz
+# yarn add lan-ui-design-system@file:./lan-ui-design-system-1.80.2.tgz
 ```
 
 ### 全局安装

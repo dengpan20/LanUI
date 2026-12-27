@@ -4,13 +4,17 @@ All notable changes to Lan UI are documented here. The format follows Keep a Cha
 
 ## [Unreleased]
 
+## [1.80.2] - 2026-12-27
+
 ### Fixed
 
-- Escape closes an open UiSelect before its drawer or modal. Searchable selects now follow the trigger's Tab order in both directions and respect IME composition.
-- Floating UiSelect menus follow their trigger when a window or container resizes, including after reopening.
-- Responsive UiPagination switches layouts without triggering ResizeObserver loops.
-- UiDatePicker keeps its calendar and clear buttons in separate click targets.
-- UiSegmented uses a neutral background in the default theme and no longer pulls focus back after keyboard navigation.
+- Pressing Escape in an open `UiSelect` now closes only the menu and restores focus to its trigger. `UiDrawer` and `UiModal` respect handled Escape presses and IME composition.
+- Tab and Shift + Tab in a searchable `UiSelect` now follow the trigger's position in the dialog, skip disabled controls and wrap at the dialog boundaries.
+- Floating `UiSelect` menus resize with their trigger and stay within the viewport after a window or container resize, including when reopened.
+- Responsive `UiPagination` now switches layouts without triggering ResizeObserver loop errors or losing the current page.
+- `UiDatePicker` keeps the calendar and clear buttons in separate click targets across densities and in both text directions.
+- `UiSegmented` uses the theme's neutral background when `--bg-muted` is unset.
+- Arrow keys, Home and End in `UiSegmented` move focus immediately, so a later focus change to another field is preserved.
 
 ## [1.80.1] - 2026-08-27
 
