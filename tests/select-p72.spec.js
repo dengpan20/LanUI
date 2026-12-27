@@ -14,6 +14,24 @@ const options=[
 afterEach(()=>{document.body.innerHTML='';vi.useRealTimers()})
 
 describe('UiSelect production contract P72',()=>{
+  it('keeps IME composition open and restores the trigger after a controlled Escape',async()=>{
+    const wrapper=mount(UiSelect,{attachTo:document.body,props:{
+      options,searchable:true,appendToBody:false,open:true,
+      'onUpdate:open':value=>wrapper.setProps({open:value}),
+    }})
+    await nextTick()
+    const search=wrapper.get('.ui-select-search input')
+    await search.trigger('compositionstart')
+    await search.trigger('keydown',{key:'Escape'})
+    expect(wrapper.emitted('update:open')).toBeUndefined()
+    await search.trigger('compositionend')
+    await search.trigger('keydown',{key:'Escape'})
+    await nextTick()
+    expect(wrapper.emitted('update:open')).toEqual([[false]])
+    expect(document.activeElement).toBe(wrapper.get('[role="combobox"]').element)
+    wrapper.unmount()
+  })
+
   it('supports uncontrolled value, structured selection events, clear and native form submission',async()=>{
     const wrapper=mount(UiSelect,{attachTo:document.body,props:{defaultValue:'east',options,clearable:true,name:'region',required:true,appendToBody:false}})
     expect(wrapper.get('.ui-select-value').text()).toBe('East region')

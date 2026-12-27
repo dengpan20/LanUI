@@ -1,10 +1,11 @@
 // @vitest-environment happy-dom
 import fs from 'node:fs'
-import { nextTick } from 'vue'
+import { h, nextTick } from 'vue'
 import { mount } from '@vue/test-utils'
 import { afterEach, describe, expect, it } from 'vitest'
 import UiDrawer from '../src/components/UiDrawer.vue'
 import UiModal from '../src/components/UiModal.vue'
+import UiSelect from '../src/components/UiSelect.vue'
 import UiToastHost from '../src/components/UiToastHost.vue'
 import { closeOverlay, openOverlay, overlayCount } from '../src/components/overlayManager.js'
 
@@ -14,6 +15,54 @@ afterEach(() => {
 })
 
 describe('client overlay lifecycle', () => {
+  it.each([UiDrawer, UiModal])('resolves Tab at the select before it bubbles to document', async component => {
+    const wrapper = mount(component, {
+      attachTo: document.body,
+      props: { modelValue: true },
+      slots: { default: () => [
+        h('input', { id: 'before' }),
+        h('input', { disabled: true }),
+        h(UiSelect, { options: ['A'], name: 'field', searchable: true }),
+        h('button', { tabindex: -1 }),
+        h('input', { id: 'after' }),
+      ] },
+    })
+    try {
+      await nextTick()
+      for (const shiftKey of [false, true]) {
+        document.querySelector('.ui-select-trigger').click()
+        await nextTick()
+        await nextTick()
+        const search = document.querySelector('.ui-select-search input')
+        expect(document.activeElement).toBe(search)
+        search.closest('.ui-select-portal').addEventListener('keydown', event => event.stopPropagation(), { once: true })
+        const event = new KeyboardEvent('keydown', { key: 'Tab', shiftKey, bubbles: true, cancelable: true })
+        search.dispatchEvent(event)
+        expect(event.defaultPrevented).toBe(true)
+        expect(document.activeElement.id).toBe(shiftKey ? 'before' : 'after')
+        await nextTick()
+        expect(document.activeElement.id).toBe(shiftKey ? 'before' : 'after')
+      }
+    } finally {
+      wrapper.unmount()
+    }
+  })
+
+  it.each([UiDrawer,UiModal])('leaves consumed and composing Escape presses to the active control', async component => {
+    const wrapper = mount(component, { attachTo:document.body, props:{ modelValue:true, title:'Form' } })
+    await nextTick()
+    const target = document.querySelector('[role="dialog"] button')
+    for (const flags of [{ isComposing:true }, { keyCode:229 }, { consumed:true }]) {
+      const event = new KeyboardEvent('keydown', { key:'Escape', bubbles:true, cancelable:true, ...flags })
+      if (flags.consumed) event.preventDefault()
+      target.dispatchEvent(event)
+      expect(wrapper.emitted('close')).toBeUndefined()
+    }
+    target.dispatchEvent(new KeyboardEvent('keydown', { key:'Escape', bubbles:true, cancelable:true }))
+    expect(wrapper.emitted('close')).toHaveLength(1)
+    wrapper.unmount()
+  })
+
   it('tracks scroll locks independently from non-modal overlay entries',()=>{
     document.body.style.overflow='auto'
     openOverlay('non-modal',380,{lockScroll:false})

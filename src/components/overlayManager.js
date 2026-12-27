@@ -1,5 +1,6 @@
-import { readonly, ref } from 'vue'
-import { getDocument } from '../env.js'
+import { nextTick, onBeforeUnmount, onMounted, provide, readonly, ref, watch } from 'vue'
+import { getDocument, isClient } from '../env.js'
+import { captureFocusOrigin, focusWithRetry, registerFocusOriginTracking } from './focusUtils.js'
 
 const stack = []
 const topOverlayZIndexState = ref(0)
@@ -51,4 +52,71 @@ export function isTopOverlay(id) {
 
 export function overlayCount() {
   return stack.length
+}
+
+function dialogTabStops(root) {
+  const controls = root?.querySelectorAll('button,[href],input,select,textarea,[tabindex]') || []
+  return [...controls].filter(node => node.tabIndex >= 0 && !node.matches(':disabled, input[type="hidden"]') &&
+    !node.closest('[hidden], [inert]') && node.checkVisibility?.({ visibilityProperty: true }) !== false)
+}
+
+export function useDialogOverlay(id, props, emit) {
+  const root = ref(null)
+  const overlayZ = ref(300)
+  let returnFocus = null
+  let stopTracking
+
+  function close() {
+    emit('update:modelValue', false)
+    emit('close')
+  }
+
+  function keydown(event, trigger) {
+    if (!props.modelValue || !isTopOverlay(id) || event.defaultPrevented || event.isComposing || event.keyCode === 229) return
+    if (event.key === 'Escape' && props.closeOnEsc) {
+      event.preventDefault()
+      close()
+      return
+    }
+    if (event.key !== 'Tab') return
+    const items = dialogTabStops(root.value)
+    if (event.shiftKey) items.reverse()
+    const index = items.indexOf(trigger || document.activeElement)
+    // A closing select supplies its trigger while the portal still has focus.
+    // For native Tab, intervene only when focus would leave the dialog.
+    if (index === items.length - 1 || (trigger && index >= 0)) {
+      event.preventDefault()
+      const target = items[index + 1] || items[0] || root.value
+      target?.focus()
+    }
+  }
+  provide('uiDialogTab', keydown)
+
+  watch(() => props.modelValue, async (open, previous, onCleanup) => {
+    if (!isClient) return
+    if (!open) {
+      if (previous) {
+        await nextTick()
+        if (!props.modelValue) focusWithRetry(returnFocus)
+      }
+      return
+    }
+    returnFocus = captureFocusOrigin()
+    overlayZ.value = openOverlay(id)
+    document.addEventListener('keydown', keydown)
+    onCleanup(() => {
+      document.removeEventListener('keydown', keydown)
+      closeOverlay(id)
+    })
+    await nextTick()
+    if (!root.value || !props.modelValue) return
+    if (isTopOverlay(id)) {
+      const items = dialogTabStops(root.value)
+      focusWithRetry(items.find(node => node.autofocus) || items[0] || root.value)
+    }
+    emit('open')
+  }, { immediate: true })
+  onMounted(() => { stopTracking = registerFocusOriginTracking() })
+  onBeforeUnmount(() => stopTracking?.())
+  return { root, overlayZ, close }
 }

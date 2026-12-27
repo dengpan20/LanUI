@@ -136,15 +136,41 @@ describe('P77 UiPagination maturity contract',()=>{
     expect(rtl.vm.page).toBe(2)
   })
 
-  it('supports responsive simple mode, hiding and sizes',async()=>{
+  it('coalesces width changes, ignores height-only resizes and stops observing hidden pagers',async()=>{
     let callback
-    global.ResizeObserver=class{constructor(value){callback=value}observe(){}disconnect(){}}
+    const observe=vi.fn(),disconnect=vi.fn()
+    global.ResizeObserver=class{constructor(value){callback=value}observe=observe;disconnect=disconnect}
+    const request=vi.spyOn(window,'requestAnimationFrame').mockReturnValue(7)
+    const cancel=vi.spyOn(window,'cancelAnimationFrame').mockImplementation(()=>{})
     const wrapper=mount(UiPagination,{props:{total:100,size:'lg'}})
-    callback([{contentRect:{width:350}}]);await nextTick()
+    await nextTick()
+    expect(observe).toHaveBeenCalledWith(wrapper.element)
+    const resize=(width,height=60)=>callback([{contentRect:{width,height}}])
+    resize(0);resize(NaN)
+    expect(request).not.toHaveBeenCalled()
+    resize(800);resize(350)
+    expect(request).toHaveBeenCalledTimes(1)
+    expect(wrapper.classes()).not.toContain('is-simple')
+    request.mock.calls[0][0]();await nextTick()
     expect(wrapper.classes()).toEqual(expect.arrayContaining(['size-lg','is-narrow','is-tight','is-simple']))
     expect(wrapper.find('.ui-pagination-simple').exists()).toBe(true)
+    resize(350,90)
+    expect(request).toHaveBeenCalledTimes(1)
+    resize(640)
     await wrapper.setProps({total:3,pageSize:10,hideOnSinglePage:true})
     expect(wrapper.html()).toBe('<!--v-if-->')
+    expect(disconnect).toHaveBeenCalledTimes(1)
+    expect(cancel).toHaveBeenCalledWith(7)
+    await wrapper.setProps({total:100})
+    expect(observe).toHaveBeenCalledTimes(2)
+    await wrapper.setProps({responsive:false})
+    expect(disconnect).toHaveBeenCalledTimes(2)
+    expect(wrapper.classes()).not.toContain('is-simple')
+    await wrapper.setProps({responsive:true})
+    resize(720)
+    wrapper.unmount()
+    expect(disconnect).toHaveBeenCalledTimes(3)
+    expect(cancel).toHaveBeenCalledTimes(2)
   })
 
   it('supports all structural slots and imperative focus methods',()=>{

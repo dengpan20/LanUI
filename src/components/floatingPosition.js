@@ -42,10 +42,11 @@ function mainAxisOverflow(point, panel, placement, padding) {
   return Math.max(0, point.left + panel.width + padding - width)
 }
 
-export function useFloatingPosition({ triggerRef, panelRef, open, placement, offset = 8, padding = 8, zIndex = 360 }) {
+export function useFloatingPosition({ triggerRef, panelRef, open, placement, offset = 8, padding = 8, zIndex = 360, matchTriggerWidth = false, minWidth = 0 }) {
   const floatingStyle = ref({ position:'fixed', left:'0px', top:'0px', zIndex:unref(zIndex), visibility:'hidden' })
   const resolvedPlacement = ref(unref(placement) || 'bottom')
   let resizeObserver = null
+  let resizeFrame = null
 
   function update() {
     if (typeof window === 'undefined' || !unref(open)) return
@@ -53,7 +54,13 @@ export function useFloatingPosition({ triggerRef, panelRef, open, placement, off
     const panelElement = unref(panelRef)
     if (!triggerElement || !panelElement) return
     const trigger = triggerElement.getBoundingClientRect()
-    const panel = panelElement.getBoundingClientRect()
+    const { width, height } = panelElement.getBoundingClientRect()
+    const panel = { width, height }
+    if (matchTriggerWidth) {
+      // Use the new width for placement too, before Vue applies the next style.
+      const available = Math.max(0, (document.documentElement.clientWidth || window.innerWidth) - 2 * padding)
+      panel.width = Math.min(available, Math.max(minWidth, trigger.width))
+    }
     const preferred = parsePlacement(unref(placement) || 'bottom')
     const candidates = [
       `${preferred.side}${preferred.align === 'center' ? '' : `-${preferred.align}`}`,
@@ -80,6 +87,7 @@ export function useFloatingPosition({ triggerRef, panelRef, open, placement, off
     resolvedPlacement.value = best
     floatingStyle.value = {
       position:'fixed',
+      ...(matchTriggerWidth ? { width:`${panel.width}px`, minWidth:`${panel.width}px` } : {}),
       left:`${Math.round(Math.min(maxLeft, Math.max(padding, bestPoint.left)))}px`,
       top:`${Math.round(Math.min(maxTop, Math.max(padding, bestPoint.top)))}px`,
       zIndex:unref(zIndex),
@@ -87,12 +95,21 @@ export function useFloatingPosition({ triggerRef, panelRef, open, placement, off
     }
   }
 
+  function scheduleResize() {
+    // A trigger resize can also resize the observed panel. Write outside this delivery.
+    if (resizeFrame !== null) return
+    resizeFrame = window.requestAnimationFrame(() => {
+      resizeFrame = null
+      update()
+    })
+  }
+
   function attach() {
     if (typeof window === 'undefined') return
     window.addEventListener('resize', update)
     window.addEventListener('scroll', update, true)
     if ('ResizeObserver' in window) {
-      resizeObserver = new window.ResizeObserver(update)
+      resizeObserver = new window.ResizeObserver(matchTriggerWidth ? scheduleResize : update)
       const triggerElement=unref(triggerRef)
       const panelElement=unref(panelRef)
       if (typeof Element!=='undefined'&&triggerElement instanceof Element) resizeObserver.observe(triggerElement)
@@ -105,12 +122,15 @@ export function useFloatingPosition({ triggerRef, panelRef, open, placement, off
     window.removeEventListener('scroll', update, true)
     resizeObserver?.disconnect()
     resizeObserver = null
+    if (resizeFrame !== null) window.cancelAnimationFrame(resizeFrame)
+    resizeFrame = null
   }
 
   watch([() => unref(open), () => unref(placement), () => unref(offset), () => unref(zIndex)], async ([visible]) => {
     detach()
     if (!visible) return
     await nextTick()
+    if (!unref(open) || !unref(panelRef)) return
     update()
     attach()
   }, { immediate:true })

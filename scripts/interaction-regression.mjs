@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { resolve } from 'node:path'
+import { componentRegressions } from '../tests/interaction/component-regressions.mjs'
 import { closeBrowserResource, combineBrowserErrors, createFixturePage, launchBrowserReady, resolveBrowserNavigationTimeout, startFixtureServer, startStaticInteractionFixtureServer } from './browser-runtime.mjs'
 
 const root = resolve(import.meta.dirname, '..')
@@ -14,6 +15,7 @@ const caseArgument=process.argv.find(argument=>argument.startsWith('--case='))?.
 const navigationTimeout=resolveBrowserNavigationTimeout()
 
 const allCases = [
+  ...componentRegressions,
   {
     name:'product-tour-rtl-keyboard',
     query:'direction=rtl',

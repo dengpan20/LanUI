@@ -50,6 +50,7 @@ const emit=defineEmits([
 const attrs=useAttrs()
 const slots=useSlots()
 const formItem=inject('uiFormItemContext',null)
+const dialogTab=inject('uiDialogTab',null)
 const uid=useId()
 const rootRef=ref(null)
 const triggerRef=ref(null)
@@ -166,7 +167,6 @@ const hasSuffix=computed(()=>Boolean(slots.suffix))
 const hasActions=computed(()=>Boolean(resolvedLoading.value||(props.clearable&&hasValue.value&&!props.disabled&&!props.readonly)))
 const optionId=index=>`${listboxId}-option-${index}`
 const activeDescendant=computed(()=>resolvedOpen.value&&activeIndex.value>=0&&filteredOptions.value[activeIndex.value]?optionId(activeIndex.value):undefined)
-const menuWidth=computed(()=>`${Math.max(120,rootRef.value?.getBoundingClientRect().width||0)}px`)
 const resolvedPlacement=computed(()=>{
   if(direction.value!=='rtl')return props.placement
   if(props.placement.endsWith('-start'))return props.placement.replace(/-start$/,'-end')
@@ -179,9 +179,11 @@ const {floatingStyle,resolvedPlacement:actualPlacement,update:updatePosition}=us
   open:computed(()=>resolvedOpen.value&&props.appendToBody),
   placement:resolvedPlacement,
   offset:6,
+  matchTriggerWidth:true,
+  minWidth:120,
   zIndex:computed(()=>config.value.zIndex+55),
 })
-const panelStyle=computed(()=>props.appendToBody?{...floatingStyle.value,width:menuWidth.value,minWidth:menuWidth.value}:undefined)
+const panelStyle=computed(()=>props.appendToBody?floatingStyle.value:undefined)
 const opensUp=computed(()=>props.appendToBody?actualPlacement.value.startsWith('top'):dropUp.value)
 
 function publicOption(option){
@@ -218,10 +220,10 @@ function prepareOpen(){
   if(props.remoteMethod)reload(query.value,{source:'open',useCache:true})
   nextTick(()=>focusWithRetry(()=>props.searchable?searchInputRef.value:triggerRef.value))
 }
-function cleanupClose({focusTrigger=false}={}){
+function cleanupClose(){
   activeIndex.value=-1
+  composing.value=false
   if(props.searchable&&query.value){query.value='';emit('search','',{source:'close'});if(!props.remoteMethod)nextTick(updatePosition)}
-  if(focusTrigger)nextTick(()=>focusWithRetry(()=>triggerRef.value))
 }
 function setOpen(value,source='api',nativeEvent){
   const next=Boolean(value)
@@ -231,10 +233,13 @@ function setOpen(value,source='api',nativeEvent){
   if(!isControlledOpen.value){
     internalOpen.value=next
     if(next)prepareOpen()
-    else cleanupClose({focusTrigger:source==='escape'||source==='select'})
+    else cleanupClose()
   }
   emit('update:open',next)
   emit('open-change',next,openMeta(source,previous,nativeEvent))
+  if(!next&&(source==='escape'||source==='select')){
+    nextTick(()=>{if(!resolvedOpen.value)focusWithRetry(()=>triggerRef.value)})
+  }
   return true
 }
 function toggleOpen(source='api',nativeEvent){return setOpen(!resolvedOpen.value,source,nativeEvent)}
@@ -389,12 +394,15 @@ function handleTypeahead(event){
   return true
 }
 function onKeydown(event){
-  if(props.disabled)return
+  if(props.disabled||event.defaultPrevented)return
+  if(composing.value||event.isComposing||event.keyCode===229){
+    if(event.key==='Escape')event.stopPropagation()
+    return
+  }
   if(props.readonly){
     if(['ArrowDown','ArrowUp','Enter',' '].includes(event.key)){event.preventDefault();emitInvalid('readonly','keyboard',{nativeEvent:event})}
     return
   }
-  if(event.isComposing||event.keyCode===229)return
   if(event.key==='ArrowDown'||event.key==='ArrowUp'){
     event.preventDefault()
     if(!resolvedOpen.value)setOpen(true,'keyboard',event)
@@ -408,7 +416,12 @@ function onKeydown(event){
   }else if(event.key==='Enter'&&resolvedOpen.value){
     if(activeIndex.value>=0){event.preventDefault();selectOption(filteredOptions.value[activeIndex.value],activeIndex.value,'keyboard',event)}
   }else if(event.key==='Escape'&&resolvedOpen.value){event.preventDefault();setOpen(false,'escape',event)}
-  else if(event.key==='Tab'&&resolvedOpen.value)setOpen(false,'tab',event)
+  else if(event.key==='Tab'&&resolvedOpen.value){
+    // Resolve the destination before closing a teleported search input.
+    dialogTab?.(event,triggerRef.value)
+    if(!event.defaultPrevented&&panelRef.value?.contains(event.target))focus({preventScroll:true})
+    setOpen(false,'tab',event)
+  }
   else handleTypeahead(event)
 }
 function handleFocusIn(event){
@@ -495,9 +508,9 @@ defineExpose({
     <button v-else-if="clearable&&hasValue&&!disabled&&!readonly" type="button" class="ui-select-clear" :aria-label="t('select.clear')" :aria-controls="controlId" @mousedown.prevent @click="clearFromControl"><slot name="clear-icon"><AppIcon name="close" :size="12"/></slot></button>
     <Teleport to="body" :disabled="!appendToBody">
       <Transition name="select-portal">
-        <div v-if="resolvedOpen" v-bind="portalThemeAttrs" class="ui-select-portal" :style="portalThemeStyle" :role="appendToBody?'region':undefined" :aria-label="appendToBody?`${resolvedAriaLabel||resolvedPlaceholder} popup`:undefined" @focusin="handleFocusIn" @focusout="handleFocusOut" @keydown="onKeydown">
+        <div v-if="resolvedOpen" v-bind="portalThemeAttrs" class="ui-select-portal" :style="portalThemeStyle" :role="appendToBody?'region':undefined" :aria-label="appendToBody?`${resolvedAriaLabel||resolvedPlaceholder} popup`:undefined" @focusin="handleFocusIn" @focusout="handleFocusOut" @keydown="appendToBody && onKeydown($event)">
           <div ref="panelRef" class="ui-select-menu" :class="{'ui-floating-panel':appendToBody}" :style="panelStyle" :data-placement="appendToBody?actualPlacement:(dropUp?'top-start':'bottom-start')" :dir="direction" :aria-busy="resolvedLoading||undefined">
-            <label v-if="searchable" class="ui-select-search"><AppIcon name="search" :size="14"/><input ref="searchInputRef" :value="query" type="search" autocomplete="off" :placeholder="resolvedSearchPlaceholder" :aria-label="resolvedSearchPlaceholder" :aria-controls="!resolvedLoading&&!remoteError?listboxId:undefined" :aria-activedescendant="activeDescendant" @input="onSearchInput" @compositionstart="composing=true" @compositionend="onCompositionEnd"/></label>
+            <label v-if="searchable" class="ui-select-search"><AppIcon name="search" :size="14"/><input ref="searchInputRef" :value="query" type="search" tabindex="-1" autocomplete="off" :placeholder="resolvedSearchPlaceholder" :aria-label="resolvedSearchPlaceholder" :aria-controls="!resolvedLoading&&!remoteError?listboxId:undefined" :aria-activedescendant="activeDescendant" @input="onSearchInput" @compositionstart="composing=true" @compositionend="onCompositionEnd"/></label>
             <div v-if="resolvedLoading" class="ui-select-state ui-select-loading-state" role="status" aria-live="polite"><slot name="loading"><span class="spinner ui-select-spinner"/><span>{{ resolvedLoadingText }}</span></slot></div>
             <div v-else-if="remoteError" class="ui-select-state ui-select-error" role="alert"><slot name="error" :error="remoteError" :retry="reload"><AppIcon name="warning" :size="18"/><span>{{ resolvedErrorText }}</span><button type="button" @click="reload(query)">{{ t('select.retry') }}</button></slot></div>
             <div v-else :id="listboxId" ref="optionsRef" class="ui-select-options" role="listbox" :aria-label="resolvedAriaLabel||resolvedPlaceholder">

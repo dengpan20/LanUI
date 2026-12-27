@@ -1,5 +1,5 @@
 <script setup>
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, toRef, useAttrs, watch } from 'vue'
+import { computed, nextTick, onMounted, ref, toRef, useAttrs, watch } from 'vue'
 import AppIcon from './AppIcon.vue'
 import UiSelect from './UiSelect.vue'
 import { useComponentSize, useDirection, useLocale } from '../config-runtime.js'
@@ -54,7 +54,6 @@ const internalPageSize=ref(positiveInteger(props.defaultPageSize,10))
 const jumpValue=ref('')
 const pending=ref(false)
 const viewportWidth=ref(Infinity)
-let observer=null
 
 function positiveInteger(value,fallback=1){
   const number=Number(value)
@@ -260,7 +259,29 @@ function onRootKeydown(event){
   else if(event.key==='Home'){event.preventDefault();first('keyboard',event)}
   else if(event.key==='End'){event.preventDefault();last('keyboard',event)}
 }
-function measure(entries){viewportWidth.value=entries?.[0]?.contentRect?.width??rootRef.value?.getBoundingClientRect?.().width??Infinity}
+watch([rootRef,()=>props.responsive],([root,responsive],_,onCleanup)=>{
+  if(!root||!responsive||typeof ResizeObserver==='undefined')return
+  const initialWidth=root.getBoundingClientRect().width
+  if(initialWidth>0)viewportWidth.value=initialWidth
+  let frame=null
+  let pendingWidth=viewportWidth.value
+  const observer=new ResizeObserver(([entry])=>{
+    const width=entry?.contentRect?.width
+    if(!Number.isFinite(width)||width<=0||width===pendingWidth)return
+    pendingWidth=width
+    if(frame!==null||width===viewportWidth.value)return
+    // Changing pager mode can change the observed height. Apply only the latest width next frame.
+    frame=requestAnimationFrame(()=>{
+      frame=null
+      viewportWidth.value=pendingWidth
+    })
+  })
+  observer.observe(root)
+  onCleanup(()=>{
+    observer.disconnect()
+    if(frame!==null)cancelAnimationFrame(frame)
+  })
+},{flush:'post'})
 
 watch(resolvedPage,value=>{if(simpleInputRef.value&&document.activeElement!==simpleInputRef.value)simpleInputRef.value.value=String(value)})
 watch([requestedPage,pageCount],([raw])=>{
@@ -270,14 +291,8 @@ watch([requestedPage,pageCount],([raw])=>{
 watch(requestedPageSize,raw=>{if(positiveInteger(raw,0)!==Number(raw))emitInvalid('page-size','sync',{value:raw,normalized:resolvedPageSize.value})})
 
 onMounted(()=>{
-  if(props.responsive&&typeof ResizeObserver!=='undefined'){
-    observer=new ResizeObserver(measure)
-    if(rootRef.value)observer.observe(rootRef.value)
-    measure()
-  }
   if(props.autofocus)nextTick(()=>focus())
 })
-onBeforeUnmount(()=>observer?.disconnect())
 
 defineExpose({
   root:rootRef,simpleInput:simpleInputRef,quickInput:quickInputRef,
