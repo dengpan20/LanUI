@@ -27,12 +27,12 @@
 - Vue `^3.5.0`
 - 支持 ESM 的构建工具，推荐 Vite
 
-从 [Lan UI v1.80.2](https://github.com/dengpan20/LanUI/releases/tag/v1.80.2) 下载 `lan-ui-design-system-1.80.2.tgz` 到项目根目录。可用同一发布页的 `.tgz.sha256` 文件核对下载内容，再选择一种包管理器安装。
+从 [Lan UI v1.80.3](https://github.com/dengpan20/LanUI/releases/tag/v1.80.3) 下载 `lan-ui-design-system-1.80.3.tgz` 到项目根目录。可用同一发布页的 `.tgz.sha256` 文件核对下载内容，再选择一种包管理器安装。
 
 ```bash
-pnpm add ./lan-ui-design-system-1.80.2.tgz
-# npm install ./lan-ui-design-system-1.80.2.tgz
-# yarn add lan-ui-design-system@file:./lan-ui-design-system-1.80.2.tgz
+pnpm add ./lan-ui-design-system-1.80.3.tgz
+# npm install ./lan-ui-design-system-1.80.3.tgz
+# yarn add lan-ui-design-system@file:./lan-ui-design-system-1.80.3.tgz
 ```
 
 如果项目尚未安装 Vue：

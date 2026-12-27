@@ -4,6 +4,13 @@ All notable changes to Lan UI are documented here. The format follows Keep a Cha
 
 ## [Unreleased]
 
+## [1.80.3] - 2026-12-28
+
+### Fixed
+
+- Pressing Escape with a `UiDatePicker` calendar open inside `UiDrawer` or `UiModal` now closes only the calendar and returns focus to its button. A second Escape closes the parent if `closeOnEsc` is enabled.
+- `UiPopover` now respects Escape presses already handled by a control or used for IME composition. When popovers and dialogs overlap, only the most recently opened layer handles Escape.
+
 ## [1.80.2] - 2026-12-27
 
 ### Fixed

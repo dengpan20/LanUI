@@ -55,6 +55,43 @@ async function escapeInDialog(page) {
   await assertFocused(page.locator('#city'))
 }
 
+async function calendarEscapeInDialog(page) {
+  const dialog = page.locator('[aria-modal="true"]')
+  const calendar = page.locator('.ui-calendar')
+  const trigger = page.locator('.calendar-action')
+  const note = page.locator('#note')
+  for (const mode of ['click', 'Enter', 'ArrowDown', 'control', 'locked']) {
+    await page.locator('#control').setChecked(mode === 'control')
+    await page.locator('#allow-escape').setChecked(mode !== 'locked')
+    await page.locator('#open').click()
+    await note.fill('未保存的内容')
+    if (mode === 'ArrowDown') await page.locator('#date').press('ArrowDown')
+    else if (mode === 'Enter') await trigger.press('Enter')
+    else await trigger.click()
+    await calendar.waitFor()
+    await settle(page)
+    if (mode === 'ArrowDown') await assertFocused(calendar.locator('.ui-calendar-day[tabindex="0"]'))
+    if (mode === 'Enter') await assertFocused(trigger)
+    await page.keyboard.press('Escape')
+    await calendar.waitFor({ state: 'hidden' })
+    await settle(page)
+    assert.equal(await dialog.isVisible(), true, mode + ' should dismiss only the calendar')
+    assert.equal(await note.inputValue(), '未保存的内容')
+    assert.equal(await page.locator('#date').inputValue(), '2026-08-24')
+    assert.equal(await trigger.getAttribute('aria-expanded'), 'false')
+    await assertFocused(trigger)
+    await page.keyboard.press('Escape')
+    if (mode === 'locked') {
+      await settle(page)
+      assert.equal(await dialog.isVisible(), true)
+      await assertFocused(trigger)
+    } else {
+      await dialog.waitFor({ state: 'hidden' })
+      await assertFocused(page.locator('#open'))
+    }
+  }
+}
+
 async function tabInDialog(page) {
   for (const searchable of [true, false]) {
     await page.locator('#searchable').setChecked(searchable)
@@ -204,6 +241,7 @@ async function segmentedFocus(page) {
 
 export const componentRegressions = [
   ...['drawer', 'modal'].flatMap(scene => [
+    { name: 'calendar-escape-' + scene, query: 'regression=calendar-' + scene, run: calendarEscapeInDialog },
     { name: 'select-escape-' + scene, query: 'regression=' + scene, run: escapeInDialog },
     { name: 'select-tab-' + scene, query: 'regression=' + scene, run: tabInDialog },
   ]),

@@ -3,8 +3,10 @@ import fs from 'node:fs'
 import { h, nextTick } from 'vue'
 import { mount } from '@vue/test-utils'
 import { afterEach, describe, expect, it } from 'vitest'
+import UiDatePicker from '../src/components/UiDatePicker.vue'
 import UiDrawer from '../src/components/UiDrawer.vue'
 import UiModal from '../src/components/UiModal.vue'
+import UiPopover from '../src/components/UiPopover.vue'
 import UiSelect from '../src/components/UiSelect.vue'
 import UiToastHost from '../src/components/UiToastHost.vue'
 import { closeOverlay, openOverlay, overlayCount } from '../src/components/overlayManager.js'
@@ -14,7 +16,85 @@ afterEach(() => {
   document.body.style.overflow = ''
 })
 
+function pressEscape(target = document, { consumed, ...flags } = {}) {
+  const event = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true, ...flags })
+  if (consumed) event.preventDefault()
+  target.dispatchEvent(event)
+  return event
+}
+
 describe('client overlay lifecycle', () => {
+  it.each([UiDrawer, UiModal])('gives an open calendar the first Escape, even with focus elsewhere in the form', async component => {
+    const wrapper = mount(component, {
+      attachTo: document.body,
+      props: { modelValue: true },
+      slots: { default: () => [h('input', { id: 'note' }), h(UiDatePicker)] },
+    })
+    try {
+      await nextTick()
+      const note = document.querySelector('#note')
+      const trigger = document.querySelector('.calendar-action')
+      note.focus()
+      trigger.click()
+      await nextTick()
+      expect(document.querySelector('.ui-calendar')).toBeTruthy()
+      expect(document.activeElement).toBe(note)
+      expect(overlayCount()).toBe(1)
+      for (const flags of [{ isComposing: true }, { keyCode: 229 }, { consumed: true }]) {
+        pressEscape(note, flags)
+        await nextTick()
+        expect(document.querySelector('.ui-calendar')).toBeTruthy()
+        expect(wrapper.emitted('close')).toBeUndefined()
+      }
+      const escape = pressEscape(note)
+      await nextTick()
+      await nextTick()
+      expect(escape.defaultPrevented).toBe(true)
+      expect(wrapper.emitted('close')).toBeUndefined()
+      expect(document.querySelector('.ui-calendar')).toBeNull()
+      expect(document.activeElement).toBe(trigger)
+      expect(document.body.style.overflow).toBe('hidden')
+      pressEscape(trigger)
+      expect(wrapper.emitted('close')).toHaveLength(1)
+    } finally {
+      wrapper.unmount()
+    }
+  })
+
+  it('routes Escape to only the latest layer and releases it on disable or unmount', async () => {
+    const lower = mount(UiPopover, { attachTo: document.body, props: { defaultOpen: true } })
+    const modal = mount(UiModal, { attachTo: document.body, props: { modelValue: true } })
+    const upper = mount(UiPopover, { attachTo: document.body, props: { modelValue: true } })
+    try {
+      await nextTick()
+      pressEscape()
+      expect(upper.emitted('close')).toHaveLength(1)
+      expect(lower.emitted('close')).toBeUndefined()
+      expect(modal.emitted('close')).toBeUndefined()
+      // A controlled panel can decline a close request. It still owns Escape.
+      await nextTick()
+      pressEscape()
+      expect(upper.emitted('close')).toHaveLength(2)
+      expect(modal.emitted('close')).toBeUndefined()
+      await upper.setProps({ disabled: true })
+      pressEscape()
+      expect(modal.emitted('close')).toHaveLength(1)
+      expect(lower.emitted('close')).toBeUndefined()
+      await upper.setProps({ disabled: false, closeOnEscape: false })
+      expect(pressEscape().defaultPrevented).toBe(false)
+      expect(modal.emitted('close')).toHaveLength(1)
+      expect(upper.emitted('close')).toHaveLength(3) // Two escape requests and one disable.
+      upper.unmount()
+      await modal.setProps({ modelValue: false })
+      pressEscape()
+      expect(lower.emitted('close')).toHaveLength(1)
+    } finally {
+      upper.unmount()
+      modal.unmount()
+      lower.unmount()
+    }
+  })
+
   it.each([UiDrawer, UiModal])('resolves Tab at the select before it bubbles to document', async component => {
     const wrapper = mount(component, {
       attachTo: document.body,
@@ -53,12 +133,10 @@ describe('client overlay lifecycle', () => {
     await nextTick()
     const target = document.querySelector('[role="dialog"] button')
     for (const flags of [{ isComposing:true }, { keyCode:229 }, { consumed:true }]) {
-      const event = new KeyboardEvent('keydown', { key:'Escape', bubbles:true, cancelable:true, ...flags })
-      if (flags.consumed) event.preventDefault()
-      target.dispatchEvent(event)
+      pressEscape(target, flags)
       expect(wrapper.emitted('close')).toBeUndefined()
     }
-    target.dispatchEvent(new KeyboardEvent('keydown', { key:'Escape', bubbles:true, cancelable:true }))
+    pressEscape(target)
     expect(wrapper.emitted('close')).toHaveLength(1)
     wrapper.unmount()
   })
